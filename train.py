@@ -7,16 +7,13 @@ import torch.nn as nn
 # ─── Model Definition ─────────────────────────────────────────────────────────
 
 class HousingModel(nn.Module):
-    """Neural network for predicting housing prices from property features.
+    """Neural network for predicting housing prices from property features."""
 
-    Architecture: Linear(5, 32) -> ReLU -> Linear(32, 1)
-    """
-
-    def __init__(self):
+    def __init__(self, input_size, hidden_size):
         super().__init__()
-        self.layer1 = nn.Linear(5, 32)
+        self.layer1 = nn.Linear(input_size, hidden_size)
         self.relu = nn.ReLU()
-        self.layer2 = nn.Linear(32, 1)
+        self.layer2 = nn.Linear(hidden_size, 1)
 
     def forward(self, x):
         x = self.layer1(x)
@@ -25,23 +22,29 @@ class HousingModel(nn.Module):
         return x
 
 
-# ─── Main Training Script ─────────────────────────────────────────────────────
+# ─── Main ────────────────────────────────────────────────────────────────────
 
 def main():
-    """Load data, train HousingModel, and save predictions."""
-
     # ── 1. Load Data ──────────────────────────────────────────────────────────
     df = pd.read_csv('data/housing.csv')
     print("Data shape:", df.shape)
 
-    # ── 2. Separate Features and Target ──────────────────────────────────────
-    feature_cols = ['area_sqm', 'bedrooms', 'floor', 'age_years', 'distance_to_center_km']
+    # ── 2. Features & Target ──────────────────────────────────────────────────
+    feature_cols = [
+        'area_sqm',
+        'bedrooms',
+        'floor',
+        'age_years',
+        'distance_to_center_km'
+    ]
+
     X = df[feature_cols]
     y = df[['price_jod']]
 
-    # ── 3. Standardize Features ───────────────────────────────────────────────
+    # ── 3. Standardization ────────────────────────────────────────────────────
     X_mean = X.mean()
     X_std = X.std()
+
     X_scaled = (X - X_mean) / X_std
 
     # ── 4. Convert to Tensors ─────────────────────────────────────────────────
@@ -51,18 +54,38 @@ def main():
     print("X shape:", X_tensor.shape)
     print("y shape:", y_tensor.shape)
 
-    # ── 5. Instantiate Model, Loss, and Optimizer ─────────────────────────────
-    model = HousingModel()
+    # ── 5. Train/Test Split ───────────────────────────────────────────────────
+    torch.manual_seed(42)
+
+    indices = torch.randperm(len(X_tensor))
+    X_shuffled = X_tensor[indices]
+    y_shuffled = y_tensor[indices]
+
+    split = int(0.8 * len(X_tensor))
+
+    X_train = X_shuffled[:split]
+    y_train = y_shuffled[:split]
+
+    X_test = X_shuffled[split:]
+    y_test = y_shuffled[split:]
+
+    # ── 6. Model, Loss, Optimizer ─────────────────────────────────────────────
+    model = HousingModel(
+        input_size=X_tensor.shape[1],
+        hidden_size=32  # fixed for now
+    )
+
     criterion = nn.MSELoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=0.01)
 
-    # ── 6. Training Loop ──────────────────────────────────────────────────────
+    # ── 7. Training Loop ──────────────────────────────────────────────────────
     num_epochs = 100
 
     for epoch in range(num_epochs):
-        predictions = model(X_tensor)
+        model.train()
 
-        loss = criterion(predictions, y_tensor)
+        predictions = model(X_train)
+        loss = criterion(predictions, y_train)
 
         optimizer.zero_grad()
         loss.backward()
@@ -71,16 +94,29 @@ def main():
         if epoch % 10 == 0:
             print(f"Epoch {epoch:3d}: Loss = {loss.item():.4f}")
 
-    # ── 7. Save Predictions ───────────────────────────────────────────────────
+    # ── 8. Evaluation ─────────────────────────────────────────────────────────
+    model.eval()
+
     with torch.no_grad():
-        predictions_tensor = model(X_tensor)
+        test_preds = model(X_test).numpy().flatten()
+        test_actual = y_test.numpy().flatten()
 
-    predictions_np = predictions_tensor.numpy().flatten()
-    actuals_np = y_tensor.numpy().flatten()
+    # MAE
+    mae = np.mean(np.abs(test_actual - test_preds))
 
+    # R²
+    ss_res = np.sum((test_actual - test_preds) ** 2)
+    ss_tot = np.sum((test_actual - np.mean(test_actual)) ** 2)
+    r2 = 1 - (ss_res / ss_tot)
+
+    print("\n--- Evaluation ---")
+    print(f"Test MAE: {mae:.2f}")
+    print(f"Test R²: {r2:.3f}")
+
+    # ── 9. Save Predictions ───────────────────────────────────────────────────
     results_df = pd.DataFrame({
-        'actual': actuals_np,
-        'predicted': predictions_np
+        'actual': test_actual,
+        'predicted': test_preds
     })
 
     results_df.to_csv('predictions.csv', index=False)

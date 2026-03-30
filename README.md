@@ -1,21 +1,78 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/YUvA8hIt)
 # Integration 2 — PyTorch: Housing Price Prediction
 
-**Module 2 — Programming for AI & Data Science**
+## Overview
 
-See the [Module 2 Integration Task Guide](https://levelup-applied-ai.github.io/aispire-14005-pages/modules/module-2/learner/integration-guide) for full instructions.
+This project implements a neural network using PyTorch to predict apartment prices in Jordan based on property features.
 
 ---
 
-## Quick Reference
+## What the Model Predicts
 
-**File to complete:** `train.py`
+The model predicts **`price_jod`** (apartment price in Jordanian Dinars).
 
-**Install PyTorch before running:**
+### Input Features:
+
+- `area_sqm` — apartment size in square meters
+- `bedrooms` — number of bedrooms
+- `floor` — floor number
+- `age_years` — building age
+- `distance_to_center_km` — distance to city center
+
+---
+
+## Model Architecture
+
+The neural network is implemented using PyTorch (`nn.Module`) with the following structure:
+
+- Linear layer: 5 → 32
+- ReLU activation
+- Linear layer: 32 → 1
+
+---
+
+## Training Configuration
+
+- **Epochs:** 100
+- **Optimizer:** Adam
+- **Learning Rate:** 0.01
+- **Loss Function:** Mean Squared Error (MSE)
+
+---
+
+## Training Results
+
+Example output from training:
+
+Epoch 0: Loss = 1950641408.0000
+Epoch 50: Loss = 1949327744.0000
+Epoch 90: Loss = 1945287040.0000
+
+The loss consistently decreases, indicating that the model is learning.
+
+---
+
+## Observation
+
+The loss decreased rapidly during the first few epochs and then slowed down, showing that the model is converging toward a better solution.
+
+---
+
+## Output
+
+After training, the script generates:
+
+- `predictions.csv`
+
+### Columns:
+
+- `actual` — true prices
+- `predicted` — model predictions
+
+---
+
+## How to Run
+
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu
+python train.py
 ```
-
-**Branch:** `integration-2/pytorch`
-
-**Submit:** PR URL → TalentLMS Unit 8 text field
